@@ -406,7 +406,8 @@ def get_unsafe_unknown(model, test):
 def get_trivially_safe_rest(mfd, k, paths, test, use_excess_flow):
     if use_excess_flow:
         fd_safe = [get_excess_flow(paths[p][i:j], mfd) > 0 for p, i, j in test]
-        return [(p, i, j) for p, i, j in test if fd_safe[p]], [(p, i, j) for p, i, j in test if not fd_safe[p]]
+        # fd_safe follows the order of test (it is not indexed by the path p)
+        return [t for t, safe in zip(test, fd_safe) if safe], [t for t, safe in zip(test, fd_safe) if not safe]
     return [(p, i, j) for p, i, j in test if i == j + 1], [(p, i, j) for p, i, j in test if i != j + 1]
 
 
@@ -655,9 +656,9 @@ def compute_maximal_safe_paths_for_flow_decompositions(mfd):
             excess_flow = excess_flow - mfd['out_flow'][path[last][1]] + get_flow(path[last + 1], mfd)
             last += 1
 
-            # Reducing
-            while first < last and excess_flow < 0:
-                excess_flow = excess_flow + mfd['in_flow'][path[first][1]] + get_flow(path[first], mfd)
+            # Reducing (only a positive excess flow implies safety)
+            while first < last and excess_flow <= 0:
+                excess_flow = excess_flow + mfd['in_flow'][path[first][1]] - get_flow(path[first], mfd)
                 first += 1
 
         max_safe_paths.append(maximal_safe_paths)
